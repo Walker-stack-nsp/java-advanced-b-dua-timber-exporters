@@ -1,13 +1,15 @@
 record ManifestRecord(String vessel, String containerId, ConsignmentType type, long weightKg) {
 
-    private static final int FIELD_COUNT = 4;
+    private static final String[] FIELD_NAMES =
+            {"vessel", "container id", "consignment type", "weight"};
 
     static ManifestRecord parse(String line) {
-        String[] fields = line.split(",");
-        if (fields.length != FIELD_COUNT) {
+        String[] fields = line.split(",", -1);
+        if (fields.length != FIELD_NAMES.length) {
             throw new IllegalArgumentException(
-                    "expected " + FIELD_COUNT + " fields but found " + fields.length);
+                    "expected " + FIELD_NAMES.length + " fields but found " + fields.length);
         }
+        rejectBlankFields(fields);
         return new ManifestRecord(fields[0], fields[1],
                 ConsignmentType.fromManifestValue(fields[2]), parseWeight(fields[3]));
     }
@@ -19,6 +21,14 @@ record ManifestRecord(String vessel, String containerId, ConsignmentType type, l
     String overweightWarning() {
         return "Overweight: " + containerId + " on " + vessel + ", " + weightKg
                 + " kg (" + type.label() + " limit " + type.limitKg() + ")";
+    }
+
+    private static void rejectBlankFields(String[] fields) {
+        for (int position = 0; position < fields.length; position++) {
+            if (fields[position].isBlank()) {
+                throw new IllegalArgumentException(FIELD_NAMES[position] + " is blank");
+            }
+        }
     }
 
     private static long parseWeight(String text) {

@@ -40,18 +40,38 @@ class CommandRunner {
     }
 
     private ExitCode stress(String[] args) throws Exception {
-        new StressTest(folder, out).run(
-                numberArgument(args, 1, DEFAULT_STRESS_RUNS),
-                numberArgument(args, 2, DEFAULT_STRESS_THREADS));
+        int runs;
+        int threads;
+        try {
+            runs = positiveNumberArgument(args, 1, DEFAULT_STRESS_RUNS);
+            threads = positiveNumberArgument(args, 2, DEFAULT_STRESS_THREADS);
+        } catch (IllegalArgumentException e) {
+            out.println("Invalid stress argument: " + e.getMessage()
+                    + ". Usage: stress [runs] [threads]");
+            return ExitCode.USAGE_ERROR;
+        }
+        new StressTest(folder, out).run(runs, threads);
         return ExitCode.OK;
     }
 
     private ExitCode rejectUnknown(String command) {
         out.println("Unknown command: " + command + ". Use run, generate or stress.");
-        return ExitCode.UNKNOWN_COMMAND;
+        return ExitCode.USAGE_ERROR;
     }
 
-    private int numberArgument(String[] args, int position, int defaultValue) {
-        return args.length > position ? Integer.parseInt(args[position]) : defaultValue;
+    private int positiveNumberArgument(String[] args, int position, int defaultValue) {
+        if (args.length <= position) {
+            return defaultValue;
+        }
+        String text = args[position];
+        try {
+            int number = Integer.parseInt(text);
+            if (number < 1) {
+                throw new IllegalArgumentException("must be 1 or more: " + text);
+            }
+            return number;
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("not a whole number: " + text, e);
+        }
     }
 }

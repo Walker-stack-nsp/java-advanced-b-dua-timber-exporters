@@ -19,7 +19,7 @@ when an exception happens. A `close()` at the end of the method would be skipped
 `ExecutorService` is closed the same way, and `close()` waits for the workers.
 
 ## 3. Bad records: skip and report, but a missing file stops the run
-- A bad line (unknown type, bad weight, wrong number of fields) is **rejected, counted and printed** with
+- A bad line (unknown type, bad weight, wrong number of fields, or a blank field such as a trailing comma) is **rejected, counted and printed** with
   its file name and line number. The rest of the file is still read.
 - A manifest that cannot be read at all **stops the run** with a clear error, because a whole vessel
   would be missing.
@@ -66,8 +66,8 @@ Small classes are easy to test, and each test checks one thing. The main method,
 the tally logic can each change without touching the others.
 
 ## 6. The improvement: an exit code that says something went wrong
-`0` = every record counted, `2` = it ran but records were rejected, `1` = it crashed, `3` = unknown command
-(a typo such as `stres` is an error and does not run the tally).
+`0` = every record counted, `2` = it ran but records were rejected, `1` = it crashed, `3` = usage error
+(a typo such as `stres`, or `stress abc`, prints a usage message and does not run anything).
 
 **Value for the business:** an overweight container that is not counted can mean a fine or a refused
 shipment. Before, a scheduler that looked only at the exit code saw success even when records were dropped.

@@ -3,7 +3,7 @@ enum ExitCode {
 
     OK(0),
     RECORDS_REJECTED(2),
-    UNKNOWN_COMMAND(3);
+    USAGE_ERROR(3);
 
     private final int code;
 

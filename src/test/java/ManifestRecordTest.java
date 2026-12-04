@@ -74,4 +74,28 @@ class ManifestRecordTest {
         assertEquals("Overweight: DUA002-05 on VESSEL_002, 28500 kg (domestic limit 28000)",
                 record.overweightWarning());
     }
+
+    @Test
+    void rejectsALineThatEndsWithACommaAndSoHasABlankWeight() {
+        IllegalArgumentException failure = assertThrows(IllegalArgumentException.class,
+                () -> ManifestRecord.parse("VESSEL_001,DUA001-01,EXPORT,"));
+
+        assertEquals("weight is blank", failure.getMessage());
+    }
+
+    @Test
+    void rejectsALineWithAnExtraTrailingComma() {
+        IllegalArgumentException failure = assertThrows(IllegalArgumentException.class,
+                () -> ManifestRecord.parse("VESSEL_001,DUA001-01,EXPORT,20000,"));
+
+        assertEquals("expected 4 fields but found 5", failure.getMessage());
+    }
+
+    @Test
+    void rejectsABlankVesselName() {
+        IllegalArgumentException failure = assertThrows(IllegalArgumentException.class,
+                () -> ManifestRecord.parse(" ,DUA001-01,EXPORT,20000"));
+
+        assertEquals("vessel is blank", failure.getMessage());
+    }
 }

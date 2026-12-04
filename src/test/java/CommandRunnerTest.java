@@ -42,9 +42,28 @@ class CommandRunnerTest {
 
         ExitCode exitCode = runner(new PrintStream(captured, true)).run(typo);
 
-        assertEquals(ExitCode.UNKNOWN_COMMAND, exitCode);
+        assertEquals(ExitCode.USAGE_ERROR, exitCode);
         assertEquals("Running stres ...\nUnknown command: stres. Use run, generate or stress.\n",
                 captured.toString().replace("\r\n", "\n"));
+    }
+
+    @Test
+    void aStressArgumentThatIsNotANumberIsAUsageErrorWithoutAStackTrace() throws Exception {
+        ByteArrayOutputStream captured = new ByteArrayOutputStream();
+        String[] badArgument = {"stress", "abc"};
+
+        ExitCode exitCode = runner(new PrintStream(captured, true)).run(badArgument);
+
+        assertEquals(ExitCode.USAGE_ERROR, exitCode);
+        assertEquals("Running stress ...\nInvalid stress argument: not a whole number: abc."
+                + " Usage: stress [runs] [threads]\n", captured.toString().replace("\r\n", "\n"));
+    }
+
+    @Test
+    void aStressArgumentOfZeroIsAUsageError() throws Exception {
+        String[] zeroThreads = {"stress", "10", "0"};
+
+        assertEquals(ExitCode.USAGE_ERROR, runner(ignoredOutput).run(zeroThreads));
     }
 
     @Test

@@ -31,33 +31,33 @@ public class BatchTally {
         }
     }
 
-    // Read one log file and add its records to the shared tallies.
-    Tally processFile(Path f) {
+    Tally processFile(Path manifest) {
         Tally fileTally = new Tally();
-        try (BufferedReader r = openLog(f)) {
+        try (BufferedReader reader = openLog(manifest)) {
+            int lineNumber = 0;
             String line;
-            while ((line = r.readLine()) != null) {
-                String[] p = line.split(",");
-                String key = p[0];
-                String id = p[1];
-                String type = p[2];
-                long value = Long.parseLong(p[3]);
-                if (type.equals("DOMESTIC")) {
-                    fileTally.addWeight(key, value);
-                    if (value > 28000) {
-                        fileTally.addOverweight("Overweight: " + id + " on " + key + ", " + value + " kg (domestic limit 28000)");
-                    }
-                } else if (type.equals("EXPORT")) {
-                    fileTally.addWeight(key, value);
-                    if (value > 26000) {
-                        fileTally.addOverweight("Overweight: " + id + " on " + key + ", " + value + " kg (export limit 26000)");
-                    }
-                }
+            while ((line = reader.readLine()) != null) {
+                lineNumber++;
+                addLine(fileTally, manifest.getFileName() + " line " + lineNumber, line);
             }
         } catch (IOException e) {
-            System.out.println("could not read " + f + ": " + e.getMessage());
+            throw new UncheckedIOException("Could not read manifest " + manifest, e);
         }
         return fileTally;
+    }
+
+    private void addLine(Tally fileTally, String location, String line) {
+        ManifestRecord record;
+        try {
+            record = ManifestRecord.parse(line);
+        } catch (IllegalArgumentException e) {
+            fileTally.addRejected(location + ": " + e.getMessage());
+            return;
+        }
+        fileTally.addWeight(record.vessel(), record.weightKg());
+        if (record.isOverweight()) {
+            fileTally.addOverweight(record.overweightWarning());
+        }
     }
 
     long tally(int threads) throws Exception {
@@ -79,6 +79,10 @@ public class BatchTally {
         System.out.println(result.vesselCount() + " vessels loaded, " + grand + " kg in total.");
         System.out.println(result.overweightContainers() + " containers over their legal limit, for example:");
         result.warnings().stream().limit(5).forEach(w -> System.out.println("  " + w));
+        if (!result.rejectedRecords().isEmpty()) {
+            System.out.println(result.rejectedRecords().size() + " records rejected and not counted, for example:");
+            result.rejectedRecords().stream().limit(5).forEach(r -> System.out.println("  " + r));
+        }
     }
 
     static BufferedReader openLog(Path f) throws IOException {

@@ -2,8 +2,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -33,12 +35,26 @@ class BatchTallyTest {
     }
 
     @Test
-    void closesTheLogReaderEvenWhenALineCannotBeParsed() throws IOException {
-        Path manifest = writeManifest("VESSEL_001,DUA001-01,EXPORT,2O000\n");
+    void rejectsALineWithABadWeightAndKeepsReadingTheFile() throws IOException {
+        Path manifest = writeManifest("VESSEL_001,DUA001-01,EXPORT,20000\n"
+                + "VESSEL_001,DUA001-02,EXPORT,2O000\n"
+                + "VESSEL_001,DUA001-03,DOMESTIC,5000\n");
 
-        assertThrows(NumberFormatException.class, () -> new BatchTally().processFile(manifest));
+        Tally fileTally = new BatchTally().processFile(manifest);
 
-        assertEquals(1, BatchTally.READERS_CLOSED.get());
+        assertEquals(25000L, fileTally.grandTotalKg());
+        assertEquals(List.of("VESSEL_001_manifest.log line 2: weight is not a whole number: 2O000"),
+                fileTally.rejectedRecords());
+    }
+
+    @Test
+    void failsWithTheFileNameWhenAManifestCannotBeRead() {
+        Path missing = manifestFolder.resolve("MISSING_manifest.log");
+
+        UncheckedIOException failure = assertThrows(UncheckedIOException.class,
+                () -> new BatchTally().processFile(missing));
+
+        assertEquals("Could not read manifest " + missing, failure.getMessage());
     }
 
     @Test

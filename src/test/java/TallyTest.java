@@ -44,4 +44,17 @@ class TallyTest {
         assertEquals(2L, first.overweightContainers());
         assertEquals(2, first.warnings().size());
     }
+
+    @Test
+    void mergeKeepsTheRejectedRecordsOfBothTallies() {
+        Tally first = new Tally();
+        first.addRejected("first.log line 1: bad");
+        Tally second = new Tally();
+        second.addRejected("second.log line 2: bad");
+
+        first.merge(second);
+
+        assertEquals(List.of("first.log line 1: bad", "second.log line 2: bad"),
+                first.rejectedRecords());
+    }
 }

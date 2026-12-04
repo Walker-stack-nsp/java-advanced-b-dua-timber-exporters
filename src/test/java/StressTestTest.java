@@ -12,7 +12,7 @@ class StressTestTest {
         ByteArrayOutputStream captured = new ByteArrayOutputStream();
         PrintStream out = new PrintStream(captured, true);
 
-        new StressTest(Path.of("data"), out).run(2, 4);
+        new StressTest(new ManifestFolder(Path.of("data")), out).run(2, 4);
 
         assertEquals("--- 2 runs on 4 threads: 0 wrong, 0 with a crashed worker, 2 correct\n"
                 + "--- log readers opened: 300, closed: 300\n",

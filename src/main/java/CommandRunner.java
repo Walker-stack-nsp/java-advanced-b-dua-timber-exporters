@@ -1,0 +1,57 @@
+import java.io.PrintStream;
+
+class CommandRunner {
+
+    private static final String RUN_COMMAND = "run";
+    private static final String GENERATE_COMMAND = "generate";
+    private static final String STRESS_COMMAND = "stress";
+    private static final int RUN_THREADS = 8;
+    private static final int DEFAULT_STRESS_RUNS = 200;
+    private static final int DEFAULT_STRESS_THREADS = 16;
+
+    private final ManifestFolder folder;
+    private final PrintStream out;
+
+    CommandRunner(ManifestFolder folder, PrintStream out) {
+        this.folder = folder;
+        this.out = out;
+    }
+
+    ExitCode run(String[] args) throws Exception {
+        String command = args.length > 0 ? args[0] : RUN_COMMAND;
+        out.println("Running " + command + " ...");
+        return switch (command) {
+            case RUN_COMMAND -> runTally();
+            case GENERATE_COMMAND -> generate();
+            case STRESS_COMMAND -> stress(args);
+            default -> rejectUnknown(command);
+        };
+    }
+
+    private ExitCode runTally() throws Exception {
+        Tally tally = new TallyJob(folder).tally(RUN_THREADS);
+        new TallyReport(out).print(tally);
+        return tally.rejectedRecords().isEmpty() ? ExitCode.OK : ExitCode.RECORDS_REJECTED;
+    }
+
+    private ExitCode generate() throws Exception {
+        new DataGenerator(folder, out).generate();
+        return ExitCode.OK;
+    }
+
+    private ExitCode stress(String[] args) throws Exception {
+        new StressTest(folder, out).run(
+                numberArgument(args, 1, DEFAULT_STRESS_RUNS),
+                numberArgument(args, 2, DEFAULT_STRESS_THREADS));
+        return ExitCode.OK;
+    }
+
+    private ExitCode rejectUnknown(String command) {
+        out.println("Unknown command: " + command + ". Use run, generate or stress.");
+        return ExitCode.UNKNOWN_COMMAND;
+    }
+
+    private int numberArgument(String[] args, int position, int defaultValue) {
+        return args.length > position ? Integer.parseInt(args[position]) : defaultValue;
+    }
+}

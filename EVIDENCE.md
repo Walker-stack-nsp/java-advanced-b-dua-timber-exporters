@@ -59,7 +59,7 @@ java -cp target/classes BatchTally run       (5 times)
 The program is still parallel: the 16 threads read files at the same time. Only the final merge is on one thread.
 
 ## Automated tests (`mvn test`)
-35 tests, 0 failed. Two of them are regression tests for the original defects:
+40 tests, 0 failed. Two of them are regression tests for the original defects:
 - `closesTheLogReaderAfterReadingAFile` failed on the original code (`closed 0, expected 1`) and passes now.
 - `givesTheExpectedResultOnEveryRunWithSixteenThreads` ran the job 50 times on 16 threads. On the code with
   only the leak fixed it failed (`expected 191802923 but was 185361249`). It passes now.

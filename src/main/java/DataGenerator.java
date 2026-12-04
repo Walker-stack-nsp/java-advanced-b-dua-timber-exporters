@@ -1,8 +1,5 @@
 import java.io.IOException;
 import java.io.PrintStream;
-import java.nio.file.DirectoryStream;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.HashSet;
 import java.util.Random;
 import java.util.Set;
@@ -18,40 +15,30 @@ class DataGenerator {
     private static final long EXPORT_LIMIT_KG = 26000;
     private static final long DOMESTIC_LIMIT_KG = 28000;
 
-    private final Path dataFolder;
+    private final ManifestFolder folder;
     private final PrintStream out;
     private final Random random = new Random(SEED);
     private final Set<String> overweightFlags = new HashSet<>();
     private long grandTotalKg;
     private long overweightContainers;
 
-    DataGenerator(Path dataFolder, PrintStream out) {
-        this.dataFolder = dataFolder;
+    DataGenerator(ManifestFolder folder, PrintStream out) {
+        this.folder = folder;
         this.out = out;
     }
 
     ExpectedResult generate() throws IOException {
-        Files.createDirectories(dataFolder);
-        deleteOldManifests();
+        folder.createOrClear();
         for (int vesselNumber = 1; vesselNumber <= VESSEL_COUNT; vesselNumber++) {
             writeManifest(vesselNumber);
         }
         ExpectedResult expected =
                 new ExpectedResult(grandTotalKg, overweightContainers, overweightFlags.size());
-        expected.writeTo(dataFolder);
+        expected.writeTo(folder);
         out.println("Generated " + VESSEL_COUNT + " files. Expected: grand total "
                 + grandTotalKg + ", overweight containers " + overweightContainers + ", "
                 + overweightFlags.size() + " overweight flags.");
         return expected;
-    }
-
-    private void deleteOldManifests() throws IOException {
-        try (DirectoryStream<Path> oldManifests =
-                     Files.newDirectoryStream(dataFolder, BatchTally.MANIFEST_PATTERN)) {
-            for (Path oldManifest : oldManifests) {
-                Files.delete(oldManifest);
-            }
-        }
     }
 
     private void writeManifest(int vesselNumber) throws IOException {
@@ -59,8 +46,7 @@ class DataGenerator {
         for (int containerNumber = 1; containerNumber <= CONTAINERS_PER_VESSEL; containerNumber++) {
             lines.append(nextContainerLine(vesselNumber, containerNumber));
         }
-        Files.writeString(dataFolder.resolve(vesselName(vesselNumber) + "_manifest.log"),
-                lines.toString());
+        folder.writeManifest(vesselName(vesselNumber), lines.toString());
     }
 
     private String nextContainerLine(int vesselNumber, int containerNumber) {

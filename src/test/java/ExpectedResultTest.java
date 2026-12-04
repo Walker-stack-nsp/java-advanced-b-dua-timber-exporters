@@ -12,13 +12,17 @@ class ExpectedResultTest {
     @TempDir
     Path dataFolder;
 
+    private ManifestFolder folder() {
+        return new ManifestFolder(dataFolder);
+    }
+
     @Test
     void readsBackWhatItWrote() throws IOException {
         ExpectedResult expected = new ExpectedResult(191802923, 251, 250);
 
-        expected.writeTo(dataFolder);
+        expected.writeTo(folder());
 
-        assertEquals(expected, ExpectedResult.readFrom(dataFolder));
+        assertEquals(expected, ExpectedResult.readFrom(folder()));
     }
 
     @Test

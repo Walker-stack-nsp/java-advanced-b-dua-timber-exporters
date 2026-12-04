@@ -33,7 +33,7 @@ class DataGeneratorTest {
     void theTallyAgreesWithTheExpectedAnswerItDidNotHelpToCompute() throws Exception {
         ExpectedResult expected = generate();
 
-        Tally tally = new BatchTally(dataFolder).tally(4);
+        Tally tally = new TallyJob(new ManifestFolder(dataFolder)).tally(4);
 
         assertEquals(expected.grandTotalKg(), tally.grandTotalKg());
         assertEquals(expected.overweightContainers(), tally.overweightContainers());
@@ -42,6 +42,6 @@ class DataGeneratorTest {
 
     private ExpectedResult generate() throws Exception {
         PrintStream ignoredOutput = new PrintStream(new ByteArrayOutputStream());
-        return new DataGenerator(dataFolder, ignoredOutput).generate();
+        return new DataGenerator(new ManifestFolder(dataFolder), ignoredOutput).generate();
     }
 }

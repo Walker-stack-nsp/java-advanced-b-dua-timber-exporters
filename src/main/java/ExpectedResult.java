@@ -1,19 +1,18 @@
 import java.io.IOException;
 import java.nio.file.Files;
-import java.nio.file.Path;
 
 record ExpectedResult(long grandTotalKg, long overweightContainers, int overweightFlags) {
 
     private static final String FILE_NAME = "EXPECTED.txt";
 
-    static ExpectedResult readFrom(Path dataFolder) throws IOException {
-        String[] fields = Files.readString(dataFolder.resolve(FILE_NAME)).trim().split(",");
+    static ExpectedResult readFrom(ManifestFolder folder) throws IOException {
+        String[] fields = Files.readString(folder.resolve(FILE_NAME)).trim().split(",");
         return new ExpectedResult(Long.parseLong(fields[0]), Long.parseLong(fields[1]),
                 Integer.parseInt(fields[2]));
     }
 
-    void writeTo(Path dataFolder) throws IOException {
-        Files.writeString(dataFolder.resolve(FILE_NAME),
+    void writeTo(ManifestFolder folder) throws IOException {
+        Files.writeString(folder.resolve(FILE_NAME),
                 grandTotalKg + "," + overweightContainers + "," + overweightFlags + "\n");
     }
 

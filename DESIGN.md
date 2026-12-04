@@ -53,9 +53,17 @@ Until the code knows the type, a transhipment line is **rejected and reported** 
 silently skipped.
 
 ## 5. Structure
-One class per file, each with one job: `BatchTally` (runs the tally), `ManifestRecord` (one line),
-`ConsignmentType` (the rules), `Tally` (the totals), `TallyReport` (printing), `DataGenerator`,
-`StressTest`, `ExpectedResult`, `ManifestReader` (reads a manifest) and `ReaderCounts` (the opened/closed counts the stress test reports). Small classes are easy to test, and each test checks one thing.
+One class per file, each with one job:
+- `BatchTally`: the entry point only (`main`).
+- `CommandRunner`: reads the command, runs it, and returns an `ExitCode`. `ExitCode` holds the exit-code numbers.
+- `TallyJob`: the tally itself (parallel read, private `Tally` per file, merge).
+- `ManifestFolder`: where the manifests live (listing, clearing, writing). The file pattern is only here.
+- `ManifestRecord` (one line), `ConsignmentType` (the rules), `Tally` (the totals), `TallyReport` (printing).
+- `ManifestReader` (reads a manifest) and `ReaderCounts` (the opened/closed counts the stress test reports).
+- `DataGenerator`, `StressTest`, `ExpectedResult`: the harness.
+
+Small classes are easy to test, and each test checks one thing. The main method, the command handling and
+the tally logic can each change without touching the others.
 
 ## 6. The improvement: an exit code that says something went wrong
 `0` = every record counted, `2` = it ran but records were rejected, `1` = it crashed, `3` = unknown command

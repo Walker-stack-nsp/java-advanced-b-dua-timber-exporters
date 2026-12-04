@@ -68,7 +68,8 @@ class DataGenerator {
         String container = String.format("DUA%03d-%02d", vesselNumber, containerNumber);
         boolean export = random.nextBoolean();
         long weightKg = MINIMUM_WEIGHT_KG + random.nextInt(WEIGHT_SPREAD_KG);
-        long limitKg = export ? EXPORT_LIMIT_KG : DOMESTIC_LIMIT_KG;
+        ConsignmentType type = export ? ConsignmentType.EXPORT : ConsignmentType.DOMESTIC;
+        long limitKg = independentLimitKg(type);
         grandTotalKg += weightKg;
         if (weightKg > limitKg) {
             overweightContainers++;
@@ -77,6 +78,14 @@ class DataGenerator {
         }
         return vessel + "," + container + "," + (export ? "EXPORT" : "DOMESTIC") + ","
                 + weightKg + "\n";
+    }
+
+    // No default branch: a new ConsignmentType will not compile until its limit is stated here.
+    private long independentLimitKg(ConsignmentType type) {
+        return switch (type) {
+            case EXPORT -> EXPORT_LIMIT_KG;
+            case DOMESTIC -> DOMESTIC_LIMIT_KG;
+        };
     }
 
     private String vesselName(int vesselNumber) {

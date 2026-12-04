@@ -26,9 +26,10 @@ public class BatchTally {
     private static final String RUN_COMMAND = "run";
     private static final String GENERATE_COMMAND = "generate";
     private static final String STRESS_COMMAND = "stress";
-    // 0 = clean, 1 = crashed (the JVM's own code), 2 = ran but some records were rejected.
+    // 0 = clean, 1 = crashed (the JVM's own code), 2 = some records rejected, 3 = unknown command.
     private static final int EXIT_OK = 0;
     private static final int EXIT_RECORDS_REJECTED = 2;
+    private static final int EXIT_UNKNOWN_COMMAND = 3;
     private static final int RUN_THREADS = 8;
     private static final int DEFAULT_STRESS_RUNS = 200;
     private static final int DEFAULT_STRESS_THREADS = 16;
@@ -50,12 +51,16 @@ public class BatchTally {
         String command = args.length > 0 ? args[0] : RUN_COMMAND;
         out.println("Running " + command + " ...");
         switch (command) {
+            case RUN_COMMAND -> {
+                return runTally(dataFolder, out);
+            }
             case GENERATE_COMMAND -> new DataGenerator(dataFolder, out).generate();
             case STRESS_COMMAND -> new StressTest(dataFolder, out).run(
                     numberArgument(args, 1, DEFAULT_STRESS_RUNS),
                     numberArgument(args, 2, DEFAULT_STRESS_THREADS));
             default -> {
-                return runTally(dataFolder, out);
+                out.println("Unknown command: " + command + ". Use run, generate or stress.");
+                return EXIT_UNKNOWN_COMMAND;
             }
         }
         return EXIT_OK;
@@ -83,7 +88,7 @@ public class BatchTally {
 
     Tally processFile(Path manifest) {
         Tally fileTally = new Tally();
-        try (BufferedReader reader = new CountingReader(manifest)) {
+        try (BufferedReader reader = new ManifestReader(manifest)) {
             int lineNumber = 0;
             String line;
             while ((line = reader.readLine()) != null) {

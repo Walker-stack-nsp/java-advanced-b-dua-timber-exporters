@@ -14,7 +14,7 @@
 runs in parallel. Only the cheap merge is on one thread. (Handbook §5.3.)
 
 ## 2. Files: try-with-resources
-`try (BufferedReader reader = new CountingReader(manifest))` closes the file on every path, including
+`try (BufferedReader reader = new ManifestReader(manifest))` closes the file on every path, including
 when an exception happens. A `close()` at the end of the method would be skipped by an exception.
 `ExecutorService` is closed the same way, and `close()` waits for the workers.
 
@@ -55,10 +55,11 @@ silently skipped.
 ## 5. Structure
 One class per file, each with one job: `BatchTally` (runs the tally), `ManifestRecord` (one line),
 `ConsignmentType` (the rules), `Tally` (the totals), `TallyReport` (printing), `DataGenerator`,
-`StressTest`, `ExpectedResult`, `CountingReader`. Small classes are easy to test, and each test checks one thing.
+`StressTest`, `ExpectedResult`, `ManifestReader` (reads a manifest) and `ReaderCounts` (the opened/closed counts the stress test reports). Small classes are easy to test, and each test checks one thing.
 
 ## 6. The improvement: an exit code that says something went wrong
-`0` = every record counted, `2` = it ran but records were rejected, `1` = it crashed.
+`0` = every record counted, `2` = it ran but records were rejected, `1` = it crashed, `3` = unknown command
+(a typo such as `stres` is an error and does not run the tally).
 
 **Value for the business:** an overweight container that is not counted can mean a fine or a refused
 shipment. Before, a scheduler that looked only at the exit code saw success even when records were dropped.

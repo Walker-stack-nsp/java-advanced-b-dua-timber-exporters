@@ -32,6 +32,18 @@ class BatchTallyCommandTest {
     }
 
     @Test
+    void anUnknownCommandIsAnErrorAndDoesNotRunTheTally() throws Exception {
+        ByteArrayOutputStream captured = new ByteArrayOutputStream();
+        String[] typo = {"stres"};
+
+        int exitCode = BatchTally.runCommand(typo, dataFolder, new PrintStream(captured, true));
+
+        assertEquals(3, exitCode);
+        assertEquals("Running stres ...\nUnknown command: stres. Use run, generate or stress.\n",
+                captured.toString().replace("\r\n", "\n"));
+    }
+
+    @Test
     void generateExitsWithZero() throws Exception {
         String[] generate = {"generate"};
 

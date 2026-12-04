@@ -20,14 +20,14 @@ class StressTest {
 
     void run(int runs, int threads) throws IOException {
         ExpectedResult expected = ExpectedResult.readFrom(dataFolder);
-        CountingReader.resetCounts();
+        ReaderCounts.reset();
         for (int runNumber = 0; runNumber < runs; runNumber++) {
             checkRun(runNumber, threads, expected);
         }
         out.println("--- " + runs + " runs on " + threads + " threads: " + wrongRuns + " wrong, "
                 + crashedRuns + " with a crashed worker, " + (runs - wrongRuns) + " correct");
-        out.println("--- log readers opened: " + CountingReader.openedCount()
-                + ", closed: " + CountingReader.closedCount());
+        out.println("--- log readers opened: " + ReaderCounts.opened()
+                + ", closed: " + ReaderCounts.closed());
     }
 
     private void checkRun(int runNumber, int threads, ExpectedResult expected) {

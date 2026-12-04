@@ -7,7 +7,7 @@ import java.util.HashSet;
 import java.util.Random;
 import java.util.Set;
 
-// The limits are repeated here on purpose: the expected answer must not use the code it checks.
+// Only the limits are repeated here on purpose: the expected answer must not use checked code.
 class DataGenerator {
 
     private static final long SEED = 42;
@@ -67,17 +67,16 @@ class DataGenerator {
         String vessel = vesselName(vesselNumber);
         String container = String.format("DUA%03d-%02d", vesselNumber, containerNumber);
         boolean export = random.nextBoolean();
-        long weightKg = MINIMUM_WEIGHT_KG + random.nextInt(WEIGHT_SPREAD_KG);
         ConsignmentType type = export ? ConsignmentType.EXPORT : ConsignmentType.DOMESTIC;
+        long weightKg = MINIMUM_WEIGHT_KG + random.nextInt(WEIGHT_SPREAD_KG);
         long limitKg = independentLimitKg(type);
         grandTotalKg += weightKg;
         if (weightKg > limitKg) {
             overweightContainers++;
             overweightFlags.add("Overweight: " + container + " on " + vessel + ", " + weightKg
-                    + " kg (" + (export ? "export" : "domestic") + " limit " + limitKg + ")");
+                    + " kg (" + type.label() + " limit " + limitKg + ")");
         }
-        return vessel + "," + container + "," + (export ? "EXPORT" : "DOMESTIC") + ","
-                + weightKg + "\n";
+        return vessel + "," + container + "," + type.name() + "," + weightKg + "\n";
     }
 
     // No default branch: a new ConsignmentType will not compile until its limit is stated here.

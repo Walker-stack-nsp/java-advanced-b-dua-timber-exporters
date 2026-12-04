@@ -20,7 +20,7 @@ class BatchTallyTest {
 
     @BeforeEach
     void resetReaderCounts() {
-        CountingReader.resetCounts();
+        ReaderCounts.reset();
     }
 
     @Test
@@ -30,8 +30,8 @@ class BatchTallyTest {
 
         new BatchTally(manifestFolder).processFile(manifest);
 
-        assertEquals(1, CountingReader.openedCount());
-        assertEquals(1, CountingReader.closedCount());
+        assertEquals(1, ReaderCounts.opened());
+        assertEquals(1, ReaderCounts.closed());
     }
 
     @Test

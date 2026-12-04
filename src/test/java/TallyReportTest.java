@@ -6,6 +6,8 @@ import org.junit.jupiter.api.Test;
 
 class TallyReportTest {
 
+    // The exact text is checked on purpose: the brief requires the same report as the original.
+
     private final ByteArrayOutputStream captured = new ByteArrayOutputStream();
     private final TallyReport report = new TallyReport(new PrintStream(captured, true));
 

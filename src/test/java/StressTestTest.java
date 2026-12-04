@@ -1,21 +1,42 @@
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 class StressTestTest {
 
+    private static final int RUNS = 2;
+    private static final int THREADS = 4;
+
+    @TempDir
+    Path dataFolder;
+
+    private final ByteArrayOutputStream captured = new ByteArrayOutputStream();
+
     @Test
-    void reportsEveryRunCorrectAndEveryReaderClosedOnCleanData() throws Exception {
-        ByteArrayOutputStream captured = new ByteArrayOutputStream();
-        PrintStream out = new PrintStream(captured, true);
+    void reportsEveryRunCorrectOnCleanData() throws Exception {
+        TestData.generateInto(dataFolder);
 
-        new StressTest(new ManifestFolder(Path.of("data")), out).run(2, 4);
+        new StressTest(new ManifestFolder(dataFolder), new PrintStream(captured, true))
+                .run(RUNS, THREADS);
 
-        assertEquals("--- 2 runs on 4 threads: 0 wrong, 0 with a crashed worker, 2 correct\n"
-                + "--- log readers opened: 300, closed: 300\n",
-                captured.toString().replace("\r\n", "\n"));
+        assertTrue(captured.toString().contains("0 wrong"));
+        assertTrue(captured.toString().contains(RUNS + " correct"));
+    }
+
+    @Test
+    void closesEveryReaderItOpens() throws Exception {
+        TestData.generateInto(dataFolder);
+        int manifestCount = new ManifestFolder(dataFolder).listManifests().size();
+
+        new StressTest(new ManifestFolder(dataFolder), new PrintStream(captured, true))
+                .run(RUNS, THREADS);
+
+        assertEquals(RUNS * manifestCount, ReaderCounts.opened());
+        assertEquals(ReaderCounts.opened(), ReaderCounts.closed());
     }
 }

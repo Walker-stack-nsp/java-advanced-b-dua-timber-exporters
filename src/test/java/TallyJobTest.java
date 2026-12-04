@@ -73,11 +73,10 @@ class TallyJobTest {
 
     @Test
     void givesTheExpectedResultOnEveryRunWithSixteenThreads() throws Exception {
-        Path dataFolder = Path.of("data");
-        ExpectedResult expected = ExpectedResult.readFrom(new ManifestFolder(dataFolder));
+        ExpectedResult expected = TestData.generateInto(manifestFolder);
 
         for (int run = 0; run < RUNS_UNDER_LOAD; run++) {
-            Tally tally = new TallyJob(new ManifestFolder(dataFolder)).tally(SIXTEEN_THREADS);
+            Tally tally = new TallyJob(folder()).tally(SIXTEEN_THREADS);
 
             assertEquals(expected.grandTotalKg(), tally.grandTotalKg());
             assertEquals(expected.overweightContainers(), tally.overweightContainers());

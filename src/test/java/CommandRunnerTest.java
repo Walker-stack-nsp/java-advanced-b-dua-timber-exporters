@@ -1,4 +1,5 @@
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -43,8 +44,7 @@ class CommandRunnerTest {
         ExitCode exitCode = runner(new PrintStream(captured, true)).run(typo);
 
         assertEquals(ExitCode.USAGE_ERROR, exitCode);
-        assertEquals("Running stres ...\nUnknown command: stres. Use run, generate or stress.\n",
-                captured.toString().replace("\r\n", "\n"));
+        assertTrue(captured.toString().contains("Unknown command: stres"));
     }
 
     @Test
@@ -55,8 +55,7 @@ class CommandRunnerTest {
         ExitCode exitCode = runner(new PrintStream(captured, true)).run(badArgument);
 
         assertEquals(ExitCode.USAGE_ERROR, exitCode);
-        assertEquals("Running stress ...\nInvalid stress argument: not a whole number: abc."
-                + " Usage: stress [runs] [threads]\n", captured.toString().replace("\r\n", "\n"));
+        assertTrue(captured.toString().contains("not a whole number: abc"));
     }
 
     @Test

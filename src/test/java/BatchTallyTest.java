@@ -38,8 +38,8 @@ class BatchTallyTest {
     void rejectsALineWithABadWeightAndKeepsReadingTheFile() throws IOException {
         Path manifest = writeManifest("VESSEL_001_manifest.log",
                 "VESSEL_001,DUA001-01,EXPORT,20000\n"
-                        + "VESSEL_001,DUA001-02,EXPORT,2O000\n"
-                        + "VESSEL_001,DUA001-03,DOMESTIC,5000\n");
+                + "VESSEL_001,DUA001-02,EXPORT,2O000\n"
+                + "VESSEL_001,DUA001-03,DOMESTIC,5000\n");
 
         Tally fileTally = new BatchTally(manifestFolder).processFile(manifest);
 

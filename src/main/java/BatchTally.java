@@ -1,5 +1,6 @@
 import java.io.BufferedReader;
 import java.io.IOException;
+import java.io.PrintStream;
 import java.io.UncheckedIOException;
 import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
@@ -22,8 +23,12 @@ public class BatchTally {
     static final String MANIFEST_PATTERN = "*.log";
 
     private static final String DATA_FOLDER = "data";
+    private static final String RUN_COMMAND = "run";
     private static final String GENERATE_COMMAND = "generate";
     private static final String STRESS_COMMAND = "stress";
+    // 0 = clean, 1 = crashed (the JVM's own code), 2 = ran but some records were rejected.
+    private static final int EXIT_OK = 0;
+    private static final int EXIT_RECORDS_REJECTED = 2;
     private static final int RUN_THREADS = 8;
     private static final int DEFAULT_STRESS_RUNS = 200;
     private static final int DEFAULT_STRESS_THREADS = 16;
@@ -35,17 +40,31 @@ public class BatchTally {
     }
 
     public static void main(String[] args) throws Exception {
-        String command = args.length > 0 ? args[0] : "run";
-        Path dataFolder = Path.of(DATA_FOLDER);
-        System.out.println("Running " + command + " ...");
+        int exitCode = runCommand(args, Path.of(DATA_FOLDER), System.out);
+        if (exitCode != EXIT_OK) {
+            System.exit(exitCode);
+        }
+    }
+
+    static int runCommand(String[] args, Path dataFolder, PrintStream out) throws Exception {
+        String command = args.length > 0 ? args[0] : RUN_COMMAND;
+        out.println("Running " + command + " ...");
         switch (command) {
-            case GENERATE_COMMAND -> new DataGenerator(dataFolder, System.out).generate();
-            case STRESS_COMMAND -> new StressTest(dataFolder, System.out).run(
+            case GENERATE_COMMAND -> new DataGenerator(dataFolder, out).generate();
+            case STRESS_COMMAND -> new StressTest(dataFolder, out).run(
                     numberArgument(args, 1, DEFAULT_STRESS_RUNS),
                     numberArgument(args, 2, DEFAULT_STRESS_THREADS));
-            default -> new TallyReport(System.out).print(
-                    new BatchTally(dataFolder).tally(RUN_THREADS));
+            default -> {
+                return runTally(dataFolder, out);
+            }
         }
+        return EXIT_OK;
+    }
+
+    private static int runTally(Path dataFolder, PrintStream out) throws Exception {
+        Tally tally = new BatchTally(dataFolder).tally(RUN_THREADS);
+        new TallyReport(out).print(tally);
+        return tally.rejectedRecords().isEmpty() ? EXIT_OK : EXIT_RECORDS_REJECTED;
     }
 
     Tally tally(int threads) throws IOException, InterruptedException, ExecutionException {

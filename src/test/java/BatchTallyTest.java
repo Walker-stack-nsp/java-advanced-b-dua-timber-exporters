@@ -19,28 +19,29 @@ class BatchTallyTest {
     Path manifestFolder;
 
     @BeforeEach
-    void resetReaderCounters() {
-        BatchTally.READERS_OPENED.set(0);
-        BatchTally.READERS_CLOSED.set(0);
+    void resetReaderCounts() {
+        CountingReader.resetCounts();
     }
 
     @Test
     void closesTheLogReaderAfterReadingAFile() throws IOException {
-        Path manifest = writeManifest("VESSEL_001,DUA001-01,EXPORT,20000\n");
+        Path manifest = writeManifest("VESSEL_001_manifest.log",
+                "VESSEL_001,DUA001-01,EXPORT,20000\n");
 
-        new BatchTally().processFile(manifest);
+        new BatchTally(manifestFolder).processFile(manifest);
 
-        assertEquals(1, BatchTally.READERS_OPENED.get());
-        assertEquals(1, BatchTally.READERS_CLOSED.get());
+        assertEquals(1, CountingReader.openedCount());
+        assertEquals(1, CountingReader.closedCount());
     }
 
     @Test
     void rejectsALineWithABadWeightAndKeepsReadingTheFile() throws IOException {
-        Path manifest = writeManifest("VESSEL_001,DUA001-01,EXPORT,20000\n"
-                + "VESSEL_001,DUA001-02,EXPORT,2O000\n"
-                + "VESSEL_001,DUA001-03,DOMESTIC,5000\n");
+        Path manifest = writeManifest("VESSEL_001_manifest.log",
+                "VESSEL_001,DUA001-01,EXPORT,20000\n"
+                        + "VESSEL_001,DUA001-02,EXPORT,2O000\n"
+                        + "VESSEL_001,DUA001-03,DOMESTIC,5000\n");
 
-        Tally fileTally = new BatchTally().processFile(manifest);
+        Tally fileTally = new BatchTally(manifestFolder).processFile(manifest);
 
         assertEquals(25000L, fileTally.grandTotalKg());
         assertEquals(List.of("VESSEL_001_manifest.log line 2: weight is not a whole number: 2O000"),
@@ -52,27 +53,39 @@ class BatchTallyTest {
         Path missing = manifestFolder.resolve("MISSING_manifest.log");
 
         UncheckedIOException failure = assertThrows(UncheckedIOException.class,
-                () -> new BatchTally().processFile(missing));
+                () -> new BatchTally(manifestFolder).processFile(missing));
 
         assertEquals("Could not read manifest " + missing, failure.getMessage());
     }
 
     @Test
+    void combinesEveryManifestInTheFolderIntoOneTally() throws Exception {
+        writeManifest("VESSEL_001_manifest.log", "VESSEL_001,DUA001-01,EXPORT,27000\n");
+        writeManifest("VESSEL_002_manifest.log",
+                "VESSEL_002,DUA002-01,DOMESTIC,5000\nVESSEL_002,DUA002-02,DOMESTIC,x\n");
+
+        Tally tally = new BatchTally(manifestFolder).tally(2);
+
+        assertEquals(32000L, tally.grandTotalKg());
+        assertEquals(1L, tally.overweightContainers());
+        assertEquals(1, tally.rejectedRecords().size());
+    }
+
+    @Test
     void givesTheExpectedResultOnEveryRunWithSixteenThreads() throws Exception {
-        String[] expected = Files.readString(Path.of("data", "EXPECTED.txt")).trim().split(",");
+        Path dataFolder = Path.of("data");
+        ExpectedResult expected = ExpectedResult.readFrom(dataFolder);
 
         for (int run = 0; run < RUNS_UNDER_LOAD; run++) {
-            BatchTally job = new BatchTally();
+            Tally tally = new BatchTally(dataFolder).tally(SIXTEEN_THREADS);
 
-            long grandTotalKg = job.tally(SIXTEEN_THREADS);
-
-            assertEquals(Long.parseLong(expected[0]), grandTotalKg);
-            assertEquals(Long.parseLong(expected[1]), job.result.overweightContainers());
-            assertEquals(Integer.parseInt(expected[2]), job.result.warnings().size());
+            assertEquals(expected.grandTotalKg(), tally.grandTotalKg());
+            assertEquals(expected.overweightContainers(), tally.overweightContainers());
+            assertEquals(expected.overweightFlags(), tally.warnings().size());
         }
     }
 
-    private Path writeManifest(String content) throws IOException {
-        return Files.writeString(manifestFolder.resolve("VESSEL_001_manifest.log"), content);
+    private Path writeManifest(String fileName, String content) throws IOException {
+        return Files.writeString(manifestFolder.resolve(fileName), content);
     }
 }

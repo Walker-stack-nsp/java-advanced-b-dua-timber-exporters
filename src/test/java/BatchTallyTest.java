@@ -10,6 +10,9 @@ import org.junit.jupiter.api.io.TempDir;
 
 class BatchTallyTest {
 
+    private static final int RUNS_UNDER_LOAD = 50;
+    private static final int SIXTEEN_THREADS = 16;
+
     @TempDir
     Path manifestFolder;
 
@@ -36,6 +39,21 @@ class BatchTallyTest {
         assertThrows(NumberFormatException.class, () -> new BatchTally().processFile(manifest));
 
         assertEquals(1, BatchTally.READERS_CLOSED.get());
+    }
+
+    @Test
+    void givesTheExpectedResultOnEveryRunWithSixteenThreads() throws Exception {
+        String[] expected = Files.readString(Path.of("data", "EXPECTED.txt")).trim().split(",");
+
+        for (int run = 0; run < RUNS_UNDER_LOAD; run++) {
+            BatchTally job = new BatchTally();
+
+            long grandTotalKg = job.tally(SIXTEEN_THREADS);
+
+            assertEquals(Long.parseLong(expected[0]), grandTotalKg);
+            assertEquals(Long.parseLong(expected[1]), job.result.overweightContainers());
+            assertEquals(Integer.parseInt(expected[2]), job.result.warnings().size());
+        }
     }
 
     private Path writeManifest(String content) throws IOException {
